@@ -2,6 +2,7 @@
 
 namespace App\Features\Registry\Http\Resources;
 
+use App\Features\Registry\Enums\RegistrySubmissionStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,8 +21,20 @@ class RegistrySubmissionResource extends JsonResource
             'location' => $this->location,
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
-            'status' => strtoupper($this->status->value),
+            'status' => strtoupper($this->status === RegistrySubmissionStatus::Unverified
+                ? RegistrySubmissionStatus::Pending->value
+                : $this->status->value),
+            'status_label' => $this->status->label(),
             'created_at' => $this->created_at,
+            'reviewed_at' => $this->reviewed_at,
+            'admin_note' => $this->admin_note,
+            'setup_submission' => $this->whenLoaded('latestSetupSubmission', fn () => $this->latestSetupSubmission ? [
+                'id' => $this->latestSetupSubmission->id,
+                'status' => strtoupper($this->latestSetupSubmission->status),
+                'admin_note' => $this->latestSetupSubmission->admin_note,
+                'listing_id' => $this->latestSetupSubmission->listing_id,
+                'listing_slug' => $this->latestSetupSubmission->listing?->slug,
+            ] : null),
             'submitted_by' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user?->id,
                 'name' => $this->user?->name,

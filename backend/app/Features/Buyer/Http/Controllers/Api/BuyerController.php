@@ -7,6 +7,7 @@ use App\Features\Buyer\Http\Resources\InquiryResource;
 use App\Features\Buyer\Http\Resources\InterestResource;
 use App\Features\Buyer\Models\BuyerInterest;
 use App\Features\Buyer\Models\Favorite;
+use App\Features\Buyer\Models\Inquiry;
 use App\Features\Listings\Http\Resources\ListingResource;
 use App\Features\Listings\Models\Listing;
 use App\Features\Seller\Services\EngagementService;
@@ -22,7 +23,7 @@ class BuyerController extends Controller
     {
         $ids = Favorite::query()->where('user_id', $request->user()->id)->pluck('listing_id');
         $listings = Listing::query()
-            ->with(['company.industry', 'company.category', 'media'])
+            ->with(['company.industry', 'company.category', 'media', 'seller.profile'])
             ->whereIn('id', $ids)
             ->get();
 
@@ -48,11 +49,22 @@ class BuyerController extends Controller
     {
         $rows = BuyerInterest::query()
             ->where('buyer_id', $request->user()->id)
-            ->with(['listing.company.industry', 'listing.company.category', 'listing.media'])
+            ->with(['listing.company.industry', 'listing.company.category', 'listing.media', 'listing.seller.profile'])
             ->latest()
             ->get();
 
         return ApiResponse::success(InterestResource::collection($rows), 'Interests retrieved successfully.');
+    }
+
+    public function inquiries(Request $request)
+    {
+        $rows = Inquiry::query()
+            ->where('buyer_id', $request->user()->id)
+            ->with('listing')
+            ->latest()
+            ->get();
+
+        return ApiResponse::success(InquiryResource::collection($rows), 'Inquiries retrieved successfully.');
     }
 
     public function interest(Request $request, Listing $listing)

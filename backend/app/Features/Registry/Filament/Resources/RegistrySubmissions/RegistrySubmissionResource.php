@@ -2,13 +2,17 @@
 
 namespace App\Features\Registry\Filament\Resources\RegistrySubmissions;
 
+use App\Features\Admin\Services\RegistrySubmissionReviewService;
+use App\Features\Auth\Models\User;
 use App\Features\Companies\Enums\CompanyType;
 use App\Features\Registry\Enums\RegistrySubmissionStatus;
 use App\Features\Registry\Filament\Resources\RegistrySubmissions\Pages\ListRegistrySubmissions;
 use App\Features\Registry\Filament\Resources\RegistrySubmissions\Pages\ViewRegistrySubmission;
 use App\Features\Registry\Models\RegistrySubmission;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -27,13 +31,13 @@ class RegistrySubmissionResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
-    protected static ?string $navigationLabel = 'Registry CIN';
+    protected static ?string $navigationLabel = 'Registered CIN Users';
 
-    protected static ?string $modelLabel = 'Registry CIN';
+    protected static ?string $modelLabel = 'Registered CIN User';
 
-    protected static ?string $pluralModelLabel = 'Registry CIN';
+    protected static ?string $pluralModelLabel = 'Registered CIN Users';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     public static function getEloquentQuery(): Builder
     {
@@ -80,7 +84,12 @@ class RegistrySubmissionResource extends Resource
                             ->label('Status')
                             ->badge()
                             ->formatStateUsing(fn (RegistrySubmissionStatus $state): string => $state->label())
-                            ->color('warning'),
+                            ->color(fn (RegistrySubmissionStatus $state): string => match ($state) {
+                                RegistrySubmissionStatus::Approved => 'success',
+                                RegistrySubmissionStatus::Rejected => 'danger',
+                                default => 'warning',
+                            }),
+                        TextEntry::make('admin_note')->label('Admin note')->placeholder('—'),
                         TextEntry::make('created_at')->label('Submitted at')->dateTime(),
                     ])
                     ->columns(2),
@@ -114,7 +123,11 @@ class RegistrySubmissionResource extends Resource
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn (RegistrySubmissionStatus $state): string => $state->label())
-                    ->color('warning'),
+                    ->color(fn (RegistrySubmissionStatus $state): string => match ($state) {
+                        RegistrySubmissionStatus::Approved => 'success',
+                        RegistrySubmissionStatus::Rejected => 'danger',
+                        default => 'warning',
+                    }),
                 TextColumn::make('created_at')
                     ->label('Submitted')
                     ->dateTime()
@@ -123,7 +136,41 @@ class RegistrySubmissionResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 ViewAction::make(),
+                Action::make('approve')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (RegistrySubmission $record): bool => in_array(
+                        $record->status,
+                        [RegistrySubmissionStatus::Pending, RegistrySubmissionStatus::Unverified],
+                        true,
+                    ))
+                    ->action(fn (RegistrySubmission $record) => app(RegistrySubmissionReviewService::class)
+                        ->approve($record, self::admin())),
+                Action::make('reject')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->form([
+                        Textarea::make('admin_note')
+                            ->label('Reason')
+                            ->required()
+                            ->maxLength(2000),
+                    ])
+                    ->visible(fn (RegistrySubmission $record): bool => in_array(
+                        $record->status,
+                        [RegistrySubmissionStatus::Pending, RegistrySubmissionStatus::Unverified],
+                        true,
+                    ))
+                    ->action(fn (RegistrySubmission $record, array $data) => app(RegistrySubmissionReviewService::class)
+                        ->reject($record, self::admin(), $data['admin_note'])),
             ]);
+    }
+
+    private static function admin(): User
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
     }
 
     public static function getPages(): array

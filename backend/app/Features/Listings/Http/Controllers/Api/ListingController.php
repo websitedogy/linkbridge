@@ -17,8 +17,16 @@ class ListingController extends Controller
         $perPage = (int) ($filters['per_page'] ?? 20);
 
         $query = Listing::query()
-            ->with(['company.industry', 'company.category', 'media'])
+            ->with(['company.industry', 'company.category', 'media', 'seller.profile'])
             ->visibleTo($request->user())
+            ->when(
+                $request->user(),
+                fn (Builder $builder) => $builder->with('company.financials'),
+            )
+            ->when(
+                $filters['featured'] ?? false,
+                fn (Builder $builder) => $builder->where('is_featured', true),
+            )
             ->when($filters['keyword'] ?? null, function (Builder $builder, string $keyword) {
                 $builder->where(function (Builder $inner) use ($keyword) {
                     $inner->where('title', 'like', "%{$keyword}%")
@@ -50,6 +58,10 @@ class ListingController extends Controller
             ->when(isset($filters['max_price']), fn (Builder $builder) => $builder->where('asking_price_minor', '<=', $filters['max_price']))
             ->when(isset($filters['min_revenue']), fn (Builder $builder) => $builder->where('revenue_max_minor', '>=', $filters['min_revenue']))
             ->when(isset($filters['max_revenue']), fn (Builder $builder) => $builder->where('revenue_min_minor', '<=', $filters['max_revenue']))
+            ->when($filters['company_type'] ?? null, fn (Builder $builder, string $type) => $builder->whereHas(
+                'company',
+                fn (Builder $company) => $company->where('company_type', $type),
+            ))
             ->when($filters['business_type'] ?? null, fn (Builder $builder, string $type) => $builder->where('listing_type', $type));
 
         match ($filters['sort'] ?? 'newest') {
@@ -75,7 +87,7 @@ class ListingController extends Controller
     public function show(string $slug)
     {
         $listing = Listing::query()
-            ->with(['company.industry', 'company.category', 'company.financials', 'media'])
+            ->with(['company.industry', 'company.category', 'company.financials', 'media', 'seller.profile'])
             ->where('slug', $slug)
             ->visibleTo(request()->user())
             ->firstOrFail();

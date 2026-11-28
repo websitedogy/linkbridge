@@ -22,9 +22,13 @@ abstract final class AppRoutes {
 
   static const String sellTab = 'sellTab';
   static const String sellTabPath = '/sell-tab';
+  static const String companySetup = 'companySetup';
+  static const String companySetupPath = 'setup/:id';
 
   static const String buy = 'buy';
   static const String buyPath = '/buy';
+  static const String checkout = 'checkout';
+  static const String checkoutPath = 'checkout/:slug';
 
   static const String saved = 'saved';
   static const String savedPath = '/saved';
@@ -35,8 +39,18 @@ abstract final class AppRoutes {
   static const String profile = 'profile';
   static const String profilePath = '/profile';
 
+  static const String chatTab = 'chatTab';
+  static const String chatTabPath = '/chats';
+  static const String chatListingPicker = 'chatListingPicker';
+  static const String chatListingPickerPath = '/chat/new';
+  static const String chatConversation = 'chatConversation';
+  static const String chatConversationPath = '/chat/:id';
+
   static const String editProfile = 'editProfile';
   static const String editProfilePath = '/edit-profile';
+
+  static const String accountDeletionRequest = 'accountDeletionRequest';
+  static const String accountDeletionRequestPath = 'account-deletion-request';
 
   static const String myAds = 'myAds';
   static const String myAdsPath = '/my-ads';

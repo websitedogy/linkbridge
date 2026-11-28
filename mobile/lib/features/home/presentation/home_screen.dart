@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/models/user_role.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -14,11 +13,6 @@ class AppHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountControllerProvider);
-    final roleLabel = switch (account?.role) {
-      UserRole.seller => 'Seller Account',
-      UserRole.buyer => 'Buyer Account',
-      null => 'LinksBridge',
-    };
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -43,7 +37,7 @@ class AppHomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                roleLabel,
+                'Your business marketplace',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.bodySmall(),

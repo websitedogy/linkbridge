@@ -22,6 +22,15 @@ class UpdateProfileRequest extends FormRequest
             'mobile' => ['nullable', 'string', 'max:20', Rule::unique('users', 'mobile')->ignore($userId), 'required_without:email'],
             'current_password' => ['nullable', 'string', 'required_with:password'],
             'password' => ['nullable', 'string', 'confirmed'],
+            'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'email' => is_string($this->email) ? strtolower(trim($this->email)) : $this->email,
+            'mobile' => is_string($this->mobile) ? trim($this->mobile) : $this->mobile,
+        ]);
     }
 }

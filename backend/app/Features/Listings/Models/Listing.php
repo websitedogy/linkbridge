@@ -10,6 +10,7 @@ use App\Features\Companies\Enums\BusinessType;
 use App\Features\Companies\Models\Company;
 use App\Features\Listings\Enums\ListingStatus;
 use App\Features\Listings\Enums\ListingVisibility;
+use App\Features\Payments\Models\ListingPurchase;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -39,8 +40,10 @@ class Listing extends Model
         'listing_type',
         'visibility',
         'status',
+        'is_featured',
         'published_at',
         'expires_at',
+        'custom_details',
     ];
 
     protected function casts(): array
@@ -49,8 +52,10 @@ class Listing extends Model
             'listing_type' => BusinessType::class,
             'visibility' => ListingVisibility::class,
             'status' => ListingStatus::class,
+            'is_featured' => 'boolean',
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
+            'custom_details' => 'array',
         ];
     }
 
@@ -79,19 +84,38 @@ class Listing extends Model
         return $this->hasMany(Inquiry::class);
     }
 
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(ListingPurchase::class);
+    }
+
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
-        return $query->where('status', ListingStatus::Published)->where(function (Builder $visible) use ($user) {
-            $visible->where('visibility', ListingVisibility::Public);
+        return $query->where(function (Builder $available) use ($user) {
+            $available->where(function (Builder $published) use ($user) {
+                $published->where('status', ListingStatus::Published)
+                    ->where(function (Builder $visible) use ($user) {
+                        $visible->where('visibility', ListingVisibility::Public);
 
-            if ($user === null) {
-                return;
-            }
+                        if ($user === null) {
+                            return;
+                        }
 
-            $visible->orWhere('visibility', ListingVisibility::RegisteredUsers);
+                        $visible->orWhere('visibility', ListingVisibility::RegisteredUsers);
 
-            if ($user->buyerProfile?->verification_status === VerificationStatus::Verified) {
-                $visible->orWhere('visibility', ListingVisibility::VerifiedBuyers);
+                        if ($user->buyerProfile?->verification_status === VerificationStatus::Verified) {
+                            $visible->orWhere('visibility', ListingVisibility::VerifiedBuyers);
+                        }
+                    });
+            });
+
+            if ($user !== null) {
+                $available->orWhere(function (Builder $reserved) use ($user) {
+                    $reserved->where('status', ListingStatus::UnderOffer)
+                        ->whereHas('purchases', fn (Builder $purchases) => $purchases
+                            ->where('buyer_id', $user->id)
+                            ->where('status', 'paid'));
+                });
             }
         });
     }

@@ -7,7 +7,9 @@ export default function BuyPage() {
       <BusinessesExplorer
         basePath="/buy"
         title="Buy a business"
-        description="Open a listing to save it or express interest. Sellers reply from their dashboard."
+        description={null}
+        showFilters={false}
+        compactCards
       />
     </Suspense>
   );

@@ -30,7 +30,12 @@ async function readEnvelope<T>(response: Response): Promise<ApiSuccess<T>> {
 
 export async function apiRequest<T>(
   path: string,
-  options: { method?: string; body?: unknown; formData?: FormData } = {},
+  options: {
+    method?: string;
+    body?: unknown;
+    formData?: FormData;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<ApiSuccess<T>> {
   const headers = new Headers({ Accept: "application/json" });
   let body: BodyInit | undefined;
@@ -49,8 +54,18 @@ export async function apiRequest<T>(
       method: options.method ?? "GET",
       headers,
       body,
+      signal: options.signal,
     });
-  } catch {
+  } catch (error) {
+    if (
+      options.signal?.aborted ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
+      // The request was aborted (e.g., query cancelled or component unmounted).
+      // Return a pending promise so no unhandled rejection or Runtime AbortError crashes the UI.
+      return new Promise<ApiSuccess<T>>(() => {});
+    }
+
     throw new ApiError(0, messageForStatus(0, ""));
   }
 
@@ -58,8 +73,15 @@ export async function apiRequest<T>(
 }
 
 export async function authRequest<T>(
-  action: "login" | "register" | "logout" | "me",
+  action:
+    | "login"
+    | "register"
+    | "verify-otp"
+    | "resend-otp"
+    | "logout"
+    | "me",
   body?: unknown,
+  options: { signal?: AbortSignal } = {},
 ): Promise<ApiSuccess<T>> {
   let response: Response;
 
@@ -68,8 +90,16 @@ export async function authRequest<T>(
       method: action === "me" ? "GET" : "POST",
       headers: { Accept: "application/json", "Content-Type": "application/json" },
       body: action === "me" ? undefined : JSON.stringify(body ?? {}),
+      signal: options.signal,
     });
-  } catch {
+  } catch (error) {
+    if (
+      options.signal?.aborted ||
+      (error instanceof Error && error.name === "AbortError")
+    ) {
+      return new Promise<ApiSuccess<T>>(() => {});
+    }
+
     throw new ApiError(0, messageForStatus(0, ""));
   }
 

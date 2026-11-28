@@ -3,178 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/network/api_exception.dart';
+import '../features/auth/presentation/create_account_screen.dart';
+import '../features/auth/presentation/login_screen.dart' as otp_auth;
 import '../state/session.dart';
 
-class LoginScreen extends ConsumerStatefulWidget {
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
   @override
-  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+  Widget build(BuildContext context) => const otp_auth.LoginScreen();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  String? _error;
-  bool _busy = false;
+class RegisterScreen extends StatelessWidget {
+  const RegisterScreen({super.key});
 
   @override
-  void dispose() {
-    _email.dispose();
-    _password.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(sessionProvider.notifier)
-          .signIn(email: _email.text.trim(), password: _password.text);
-      if (mounted) context.go('/');
-    } catch (error) {
-      setState(() => _error = error.toString());
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Log in')),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          TextField(
-            controller: _email,
-            decoration: const InputDecoration(labelText: 'Email'),
-            keyboardType: TextInputType.emailAddress,
-          ),
-          TextField(
-            controller: _password,
-            decoration: const InputDecoration(labelText: 'Password'),
-            obscureText: true,
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(_error!, style: const TextStyle(color: Colors.red)),
-            ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: const Text('Log in'),
-          ),
-          TextButton(
-            onPressed: () => context.go('/register'),
-            child: const Text('Create an account'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key, this.initialRole = 'buyer'});
-
-  final String initialRole;
-
-  @override
-  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
-}
-
-class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  final _name = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  late String _role;
-  String? _error;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _role = widget.initialRole == 'seller' ? 'seller' : 'buyer';
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _email.dispose();
-    _password.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref
-          .read(sessionProvider.notifier)
-          .signUp(
-            name: _name.text.trim(),
-            email: _email.text.trim(),
-            password: _password.text,
-            role: _role,
-          );
-      if (mounted) context.go('/');
-    } catch (error) {
-      setState(() => _error = error.toString());
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Register')),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          TextField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Name'),
-          ),
-          TextField(
-            controller: _email,
-            decoration: const InputDecoration(labelText: 'Email'),
-          ),
-          TextField(
-            controller: _password,
-            decoration: const InputDecoration(labelText: 'Password'),
-            obscureText: true,
-          ),
-          const SizedBox(height: 12),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'buyer', label: Text('Buyer')),
-              ButtonSegment(value: 'seller', label: Text('Seller')),
-            ],
-            selected: {_role},
-            onSelectionChanged: (value) => setState(() => _role = value.first),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(_error!, style: const TextStyle(color: Colors.red)),
-            ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: const Text('Register'),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const CreateAccountScreen();
 }
 
 class ListingsScreen extends ConsumerStatefulWidget {
@@ -371,7 +215,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
               if (_error != null)
                 Text(_error!, style: const TextStyle(color: Colors.red)),
               const SizedBox(height: 12),
-              if (session.value?['role'] == 'BUYER') ...[
+              if (session.value != null) ...[
                 FilledButton(
                   onPressed: () =>
                       _run((id) => ref.read(apiProvider).favorite(id)),
@@ -480,7 +324,6 @@ class ProfileScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               Text(user['email']?.toString() ?? ''),
-              Text('Role: ${user['role']}'),
               Text('Status: ${user['status']}'),
               const SizedBox(height: 16),
               OutlinedButton(

@@ -9,7 +9,10 @@ export default function EditListingPage({ params }: { params: Promise<{ id: stri
   const { id } = use(params);
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
-  const listing = useQuery({ queryKey: ["seller-listing", id], queryFn: () => marketplace.sellerListing(id) });
+  const listing = useQuery({
+    queryKey: ["seller-listing", id],
+    queryFn: ({ signal }) => marketplace.sellerListing(id, signal),
+  });
   const save = useMutation({
     mutationFn: (body: Record<string, unknown>) => marketplace.updateListing(id, body),
     onSuccess: async () => {

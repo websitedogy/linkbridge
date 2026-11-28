@@ -17,7 +17,10 @@ export default function CreateCompanyPage() {
     mutationFn: (body: Record<string, unknown>) => marketplace.createCompany(body),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["companies"] });
-      router.push("/seller/companies");
+      const nextToListing =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("next") === "listing";
+      router.push(nextToListing ? "/seller/listings/create" : "/sale");
     },
   });
 

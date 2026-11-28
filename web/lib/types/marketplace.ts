@@ -17,14 +17,22 @@ export type User = {
   name: string;
   email: string;
   mobile: string | null;
-  role: "BUYER" | "SELLER" | "ADMIN" | "SUPER_ADMIN";
   status: string;
   email_verified_at: string | null;
   mobile_verified_at: string | null;
+  profile?: {
+    profile_image: string | null;
+    profile_image_url: string | null;
+  } | null;
 };
 
 export type Industry = { id: string; name: string; slug: string };
-export type Category = { id: string; industry_id: string; name: string; slug: string };
+export type Category = {
+  id: string;
+  industry_id: string;
+  name: string;
+  slug: string;
+};
 export type Location = {
   id: string;
   parent_id: string | null;
@@ -49,6 +57,7 @@ export type ListingCompany = {
   founded_year: number | null;
   employee_count: number | null;
   business_type: string | null;
+  company_type: string | null;
   website?: string | null;
   description: string | null;
 };
@@ -71,8 +80,36 @@ export type Listing = {
   visibility: string;
   status: string | null;
   published_at: string | null;
+  seller_profile_image_url?: string | null;
+  custom_details: Array<{ key: string; label: string; value: unknown }>;
   company: ListingCompany;
   media?: ListingMedia[];
+};
+
+export type CompanySetupField = {
+  key: string;
+  label: string;
+  type: string;
+  required: boolean;
+  visible_to_buyers: boolean;
+  options: Record<string, string>;
+  section?: string;
+};
+
+export type CompanySetupForm = {
+  id: string;
+  title: string;
+  description: string | null;
+  fields: CompanySetupField[];
+};
+
+export type HomepageContent = {
+  title: string;
+  paragraph: string;
+  title_font_size: number;
+  title_color: string;
+  paragraph_color: string;
+  image_url: string | null;
 };
 
 export type ListingMedia = {
@@ -118,9 +155,33 @@ export type Interest = {
 
 export type Inquiry = {
   id: string;
+  listing_id?: string;
   subject: string;
   message: string;
   status: string;
   created_at: string;
   listing?: Listing;
+};
+
+export type ChatConversation = {
+  id: string;
+  listing: {
+    id: string | null;
+    title: string | null;
+    slug: string | null;
+  };
+  other_user: {
+    name: string;
+  };
+  last_message: string | null;
+  last_message_at: string | null;
+  unread_count: number;
+};
+
+export type ChatMessage = {
+  id: string;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+  is_mine: boolean;
 };

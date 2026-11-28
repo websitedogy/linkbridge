@@ -24,20 +24,13 @@ class MarketplaceFlowTest extends TestCase
         $this->seed([RoleSeeder::class, CatalogSeeder::class]);
     }
 
-    public function test_register_login_logout_and_role_restrictions(): void
+    public function test_register_login_logout_and_unified_marketplace_access(): void
     {
-        $seller = $this->register('seller', 'seller@example.com');
-        $this->assertSame('SELLER', $seller['user']['role']);
+        $seller = $this->register('seller@example.com');
+        $this->assertArrayNotHasKey('role', $seller['user']);
 
-        $buyer = $this->register('buyer', 'buyer@example.com');
-        $this->assertSame('BUYER', $buyer['user']['role']);
-
-        $this->postJson('/api/v1/auth/register', [
-            'name' => 'Staff',
-            'email' => 'admin@example.com',
-            'mobile' => '9000000001',
-            'role' => 'admin',
-        ])->assertStatus(422)->assertJsonPath('success', false);
+        $buyer = $this->register('buyer@example.com');
+        $this->assertArrayNotHasKey('role', $buyer['user']);
 
         $challenge = $this->postJson('/api/v1/auth/login', [
             'email' => 'seller@example.com',
@@ -54,8 +47,11 @@ class MarketplaceFlowTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.email', 'seller@example.com');
 
-        $this->withToken($buyer['token'])->getJson('/api/v1/seller/companies')->assertStatus(403);
-        $this->withToken($seller['token'])->getJson('/api/v1/buyer/favorites')->assertStatus(403);
+        $this->withToken($buyer['token'])->getJson('/api/v1/seller/companies')->assertOk();
+        $this->withToken($seller['token'])->getJson('/api/v1/buyer/favorites')->assertOk();
+        $this->withToken($buyer['token'])
+            ->postJson('/api/v1/seller/companies', $this->companyPayload())
+            ->assertCreated();
         $this->flushHeaders()->getJson('/api/v1/admin/listings')->assertStatus(401);
 
         $this->withToken($token)->postJson('/api/v1/auth/logout')->assertOk();
@@ -64,8 +60,8 @@ class MarketplaceFlowTest extends TestCase
 
     public function test_seller_manages_only_their_company_and_listing(): void
     {
-        $seller = $this->register('seller', 'owner@example.com');
-        $other = $this->register('seller', 'other@example.com');
+        $seller = $this->register('owner@example.com');
+        $other = $this->register('other@example.com');
 
         $created = $this->withToken($seller['token'])
             ->postJson('/api/v1/seller/companies', $this->companyPayload())
@@ -125,7 +121,7 @@ class MarketplaceFlowTest extends TestCase
 
     public function test_public_search_hides_confidential_identity_and_drafts(): void
     {
-        $seller = $this->register('seller', 'publisher@example.com');
+        $seller = $this->register('publisher@example.com');
         $company = $this->withToken($seller['token'])
             ->postJson('/api/v1/seller/companies', $this->companyPayload())
             ->assertCreated();
@@ -161,8 +157,8 @@ class MarketplaceFlowTest extends TestCase
 
     public function test_buyer_favorites_and_interest_are_unique_and_visible_to_seller(): void
     {
-        $seller = $this->register('seller', 'seller2@example.com');
-        $buyer = $this->register('buyer', 'buyer2@example.com');
+        $seller = $this->register('seller2@example.com');
+        $buyer = $this->register('buyer2@example.com');
 
         $company = $this->withToken($seller['token'])
             ->postJson('/api/v1/seller/companies', $this->companyPayload())
@@ -207,6 +203,19 @@ class MarketplaceFlowTest extends TestCase
             ->postJson('/api/v1/buyer/listings/'.$created['id'].'/interest', ['message' => 'Again'])
             ->assertStatus(409);
 
+        $this->withToken($buyer['token'])
+            ->postJson('/api/v1/buyer/listings/'.$created['id'].'/inquiry', [
+                'subject' => 'More information',
+                'message' => 'Please share more details.',
+            ])
+            ->assertCreated();
+
+        $this->withToken($buyer['token'])
+            ->getJson('/api/v1/buyer/inquiries')
+            ->assertOk()
+            ->assertJsonPath('data.0.subject', 'More information')
+            ->assertJsonPath('data.0.listing.slug', $created['slug']);
+
         $this->withToken($seller['token'])
             ->getJson('/api/v1/seller/interests')
             ->assertOk()
@@ -218,13 +227,56 @@ class MarketplaceFlowTest extends TestCase
             ->assertJsonPath('meta.total', 1);
     }
 
-    private function register(string $role, string $email): array
+    public function test_featured_filter_only_returns_published_listings_selected_by_admin(): void
+    {
+        $seller = $this->register('featured-seller@example.com');
+        $companyId = $this->withToken($seller['token'])
+            ->postJson('/api/v1/seller/companies', $this->companyPayload())
+            ->assertCreated()
+            ->json('data.id');
+
+        $featuredListingId = $this->withToken($seller['token'])
+            ->postJson('/api/v1/seller/listings', [
+                'company_id' => $companyId,
+                'title' => 'Admin featured opportunity',
+                'short_description' => 'Selected for the dashboard.',
+                'asking_price' => 100000000,
+            ])
+            ->assertCreated()
+            ->json('data.id');
+
+        $regularListingId = $this->withToken($seller['token'])
+            ->postJson('/api/v1/seller/listings', [
+                'company_id' => $companyId,
+                'title' => 'Regular marketplace opportunity',
+                'short_description' => 'Not selected for the dashboard.',
+                'asking_price' => 100000000,
+            ])
+            ->assertCreated()
+            ->json('data.id');
+
+        Listing::query()->whereKey($featuredListingId)->update([
+            'status' => ListingStatus::Published,
+            'published_at' => now(),
+            'is_featured' => true,
+        ]);
+        Listing::query()->whereKey($regularListingId)->update([
+            'status' => ListingStatus::Published,
+            'published_at' => now(),
+        ]);
+
+        $this->getJson('/api/v1/listings?featured=1&per_page=3')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $featuredListingId);
+    }
+
+    private function register(string $email): array
     {
         $response = $this->postJson('/api/v1/auth/register', [
             'name' => 'Demo User',
             'email' => $email,
             'mobile' => $this->mobileFor($email),
-            'role' => $role,
         ])->assertCreated();
 
         $verified = $this->postJson('/api/v1/auth/verify-otp', [

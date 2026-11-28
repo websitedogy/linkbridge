@@ -21,7 +21,13 @@ class SellerEngagementController extends Controller
     {
         $rows = BuyerInterest::query()
             ->whereHas('listing', fn ($query) => $query->where('seller_id', $request->user()->id))
-            ->with(['listing.company', 'buyer'])
+            ->with([
+                'listing.company.industry',
+                'listing.company.category',
+                'listing.company.financials',
+                'listing.media',
+                'buyer',
+            ])
             ->latest()
             ->get();
 

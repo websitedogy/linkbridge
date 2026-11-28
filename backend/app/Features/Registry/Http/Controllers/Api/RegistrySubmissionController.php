@@ -17,7 +17,7 @@ class RegistrySubmissionController extends Controller
     {
         $rows = request()->user()
             ->registrySubmissions()
-            ->with('user')
+            ->with(['user', 'latestSetupSubmission.listing'])
             ->latest()
             ->get();
 
@@ -31,7 +31,7 @@ class RegistrySubmissionController extends Controller
     {
         $submission = $request->user()->registrySubmissions()->create([
             ...$request->validated(),
-            'status' => RegistrySubmissionStatus::Unverified,
+            'status' => RegistrySubmissionStatus::Pending,
         ])->load('user');
 
         $this->audit->log('registry.submitted', $submission, $request->user(), [
@@ -40,7 +40,7 @@ class RegistrySubmissionController extends Controller
 
         return ApiResponse::success(
             new RegistrySubmissionResource($submission),
-            'Company submitted successfully. Status is unverified.',
+            'Company submitted successfully. Status is pending review.',
             201,
         );
     }

@@ -23,8 +23,8 @@ class DemoSeeder extends Seeder
     {
         $password = 'Password1!';
 
-        $seller = $this->user('Demo Seller', 'seller@demo.linksbridge.test', UserRole::Seller, $password);
-        $buyer = $this->user('Demo Buyer', 'buyer@demo.linksbridge.test', UserRole::Buyer, $password);
+        $seller = $this->user('Demo Seller', 'seller@demo.linksbridge.test', null, $password);
+        $buyer = $this->user('Demo Buyer', 'buyer@demo.linksbridge.test', null, $password);
         $buyer->buyerProfile()->update(['verification_status' => VerificationStatus::Verified]);
         $this->user('Demo Admin', 'admin@demo.linksbridge.test', UserRole::Admin, $password);
         $this->user('Demo Super Admin', 'superadmin@demo.linksbridge.test', UserRole::SuperAdmin, $password);
@@ -76,7 +76,7 @@ class DemoSeeder extends Seeder
         ]);
     }
 
-    private function user(string $name, string $email, UserRole $role, string $password): User
+    private function user(string $name, string $email, ?UserRole $role, string $password): User
     {
         $user = User::query()->create([
             'name' => $name,
@@ -87,20 +87,19 @@ class DemoSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
 
-        $user->assignRole($role->value);
+        if ($role?->isStaff()) {
+            $user->assignRole($role->value);
+        }
         $user->profile()->create([
-            'profile_type' => $role->value,
+            'profile_type' => $role?->value ?? 'member',
             'display_name' => $name,
         ]);
 
-        if ($role === UserRole::Buyer) {
+        if (! $role?->isStaff()) {
             $user->buyerProfile()->create([
                 'investor_type' => 'individual',
                 'verification_status' => VerificationStatus::Pending,
             ]);
-        }
-
-        if ($role === UserRole::Seller) {
             $user->sellerProfile()->create([
                 'seller_type' => 'owner',
                 'verification_status' => VerificationStatus::Pending,

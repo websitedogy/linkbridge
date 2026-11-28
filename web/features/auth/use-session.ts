@@ -7,8 +7,12 @@ import { ApiError } from "@/lib/api/errors";
 export function useSession() {
   return useQuery({
     queryKey: ["me"],
-    queryFn: () => marketplace.me(),
+    queryFn: ({ signal }) => marketplace.me(signal),
     retry: false,
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
 }
 

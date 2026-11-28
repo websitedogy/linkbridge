@@ -13,13 +13,107 @@ class BuyerListing {
     required this.revenue,
     required this.employees,
     required this.imageUrl,
+    this.imageUrls = const [],
     required this.companyType,
+    this.slug,
     this.sellerName = 'Listed seller',
     this.description = 'A running business open to serious buyers.',
+    this.customDetails = const [],
     this.mine = false,
   });
 
+  factory BuyerListing.fromApi(Map<String, dynamic> data) {
+    final rawCompany = data['company'];
+    final company = rawCompany is Map
+        ? Map<String, dynamic>.from(rawCompany)
+        : const <String, dynamic>{};
+    final rawMedia = data['media'];
+    final media = rawMedia is List
+        ? rawMedia.whereType<Map>().toList()
+        : const <Map>[];
+    final mediaWithUrl = media
+        .where(
+          (item) =>
+              item['url'] is String &&
+              (item['url'] as String).trim().isNotEmpty,
+        )
+        .toList();
+    final cover =
+        mediaWithUrl.where((item) => item['is_primary'] == true).firstOrNull ??
+        mediaWithUrl.firstOrNull;
+    final imageUrls = mediaWithUrl
+        .map((item) => item['url']!.toString())
+        .toList(growable: false);
+    final location = [company['city'], company['state'], company['country']]
+        .map((part) => part?.toString().trim() ?? '')
+        .where((part) => part.isNotEmpty)
+        .toList();
+    final currency = data['currency']?.toString() ?? 'INR';
+    final rawDetails = data['custom_details'];
+    final customDetails = rawDetails is List
+        ? rawDetails
+              .whereType<Map>()
+              .map((item) => Map<String, dynamic>.from(item))
+              .toList(growable: false)
+        : const <Map<String, dynamic>>[];
+
+    String formatMoney(dynamic minorUnits) {
+      if (minorUnits is! num) return 'Not specified';
+      final amount = minorUnits / 100;
+      final symbol = currency == 'INR' ? '₹' : '$currency ';
+      if (currency == 'INR' && amount >= 10000000) {
+        return '$symbol${_compactNumber(amount / 10000000)} Cr';
+      }
+      if (currency == 'INR' && amount >= 100000) {
+        return '$symbol${_compactNumber(amount / 100000)} L';
+      }
+      return '$symbol${_compactNumber(amount)}';
+    }
+
+    final revenueMin = data['revenue_min'];
+    final revenueMax = data['revenue_max'];
+    final revenue = revenueMin is num && revenueMax is num
+        ? '${formatMoney(revenueMin)} - ${formatMoney(revenueMax)}'
+        : 'Not specified';
+    final employeeMin = data['employee_min'];
+    final employeeMax = data['employee_max'];
+    final employeeCount = company['employee_count'];
+
+    return BuyerListing(
+      id: data['id']?.toString() ?? data['slug']?.toString() ?? '',
+      slug: data['slug']?.toString(),
+      title:
+          company['public_name']?.toString() ??
+          data['title']?.toString() ??
+          'Business for sale',
+      location: location.isEmpty
+          ? 'Location not specified'
+          : location.join(', '),
+      tags: [
+        company['industry'],
+        company['category'],
+      ].whereType<String>().where((tag) => tag.trim().isNotEmpty).toList(),
+      askingPrice: formatMoney(data['asking_price']),
+      revenue: revenue,
+      employees: employeeMin is num && employeeMax is num
+          ? '$employeeMin - $employeeMax'
+          : employeeCount?.toString() ?? 'Not specified',
+      imageUrl: cover?['url']?.toString() ?? '',
+      imageUrls: imageUrls,
+      companyType:
+          company['business_type']?.toString() ??
+          data['listing_type']?.toString() ??
+          '',
+      description:
+          data['description']?.toString() ??
+          data['short_description']?.toString() ??
+          'No description available.',
+      customDetails: customDetails,
+    );
+  }
+
   final String id;
+  final String? slug;
   final String title;
   final String location;
   final List<String> tags;
@@ -27,10 +121,18 @@ class BuyerListing {
   final String revenue;
   final String employees;
   final String imageUrl;
+  final List<String> imageUrls;
   final String companyType;
   final String sellerName;
   final String description;
+  final List<Map<String, dynamic>> customDetails;
   final bool mine;
+}
+
+String _compactNumber(double value) {
+  return value == value.roundToDouble()
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
 }
 
 abstract final class BuyerMock {

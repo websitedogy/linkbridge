@@ -55,11 +55,11 @@ export function ChatWidget() {
   return (
     <div className="fixed right-4 bottom-24 z-40 flex flex-col items-end gap-3">
       {open ? (
-        <section className="flex h-[28rem] max-h-[70vh] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-[#FBF8F1] text-[#1F2937] shadow-[0_16px_40px_rgba(31,41,55,0.2)]">
-          <header className="flex items-center justify-between bg-[#0F3D2F] px-4 py-3 text-[#FBF8F1]">
+        <section className="flex h-[28rem] max-h-[70vh] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-[#FFFFFF] text-[#1F2937] shadow-[0_16px_40px_rgba(31,41,55,0.2)]">
+          <header className="flex items-center justify-between bg-[#087F32] px-4 py-3 text-[#FFFFFF]">
             <div>
               <p className="text-sm font-semibold">LinksBridge</p>
-              <p className="text-xs text-[#d4af37]">Marketplace assistant</p>
+              <p className="text-xs text-[#EAF6EC]">Marketplace assistant</p>
             </div>
             <button type="button" aria-label="Close chat" onClick={() => setOpen(false)} className="rounded-full px-2 py-1 text-lg leading-none">
               ×
@@ -70,7 +70,7 @@ export function ChatWidget() {
               <div key={`${message.role}-${index}`} className={message.role === "user" ? "ml-8" : "mr-6"}>
                 <p
                   className={`rounded-2xl px-3 py-2 text-sm whitespace-pre-line ${
-                    message.role === "user" ? "bg-[#0F3D2F] text-[#FBF8F1]" : "bg-white text-[#1F2937]"
+                    message.role === "user" ? "bg-[#087F32] text-[#FFFFFF]" : "bg-white text-[#1F2937]"
                   }`}
                 >
                   {message.text}
@@ -78,7 +78,7 @@ export function ChatWidget() {
                 {message.links && message.links.length > 0 ? (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {message.links.map((link) => (
-                      <Link key={link.href + link.label} href={link.href} className="rounded-full bg-[#d4af37] px-3 py-1 text-xs font-semibold text-[#0F3D2F]">
+                      <Link key={link.href + link.label} href={link.href} className="rounded-full bg-[#EAF6EC] px-3 py-1 text-xs font-semibold text-[#087F32]">
                         {link.label}
                       </Link>
                     ))}
@@ -88,14 +88,14 @@ export function ChatWidget() {
             ))}
             {pending ? <p className="text-xs text-[#1F2937]/50">Looking through the marketplace…</p> : null}
           </div>
-          <form onSubmit={send} className="flex gap-2 border-t border-[#0F3D2F]/10 p-3">
+          <form onSubmit={send} className="flex gap-2 border-t border-[#087F32]/10 p-3">
             <input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Ask about a business"
-              className="min-w-0 flex-1 rounded-full border border-[#0F3D2F]/15 bg-white px-3 py-2 text-sm outline-none"
+              className="min-w-0 flex-1 rounded-full border border-[#087F32]/15 bg-white px-3 py-2 text-sm outline-none"
             />
-            <button type="submit" disabled={pending} className="rounded-full bg-[#0F3D2F] px-3 py-2 text-sm font-semibold text-[#FBF8F1] disabled:opacity-50">
+            <button type="submit" disabled={pending} className="rounded-full bg-[#087F32] px-3 py-2 text-sm font-semibold text-[#FFFFFF] disabled:opacity-50">
               Send
             </button>
           </form>
@@ -103,10 +103,11 @@ export function ChatWidget() {
       ) : null}
       <button
         type="button"
+        suppressHydrationWarning
         aria-label={open ? "Close assistant" : "Open assistant"}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-[#0F3D2F] text-[#d4af37] shadow-[0_10px_24px_rgba(15,61,47,0.35)]"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-[#087F32] text-white shadow-[0_10px_24px_rgba(15,61,47,0.35)]"
       >
         <ChatIcon />
       </button>

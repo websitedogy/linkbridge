@@ -12,7 +12,7 @@ const licences = [
 export default function LicencesPage() {
   return (
     <div>
-      <h1 className="text-3xl font-semibold text-[#0F3D2F]">Licences</h1>
+      <h1 className="text-3xl font-semibold text-[#087F32]">Licences</h1>
       <p className="mt-2 max-w-2xl text-sm text-[#1F2937]/70">
         Choose a company type. Each card opens the live marketplace with that keyword.
       </p>
@@ -25,7 +25,7 @@ export default function LicencesPage() {
           >
             <p className="text-lg font-semibold text-[#1F2937]">{licence.name}</p>
             <p className="mt-1 text-sm text-[#1F2937]/70">{licence.detail}</p>
-            <p className="mt-3 text-sm font-medium text-[#0F3D2F]">{licence.count}</p>
+            <p className="mt-3 text-sm font-medium text-[#087F32]">{licence.count}</p>
           </Link>
         ))}
       </div>

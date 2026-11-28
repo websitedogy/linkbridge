@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../core/auth/token_store.dart';
@@ -17,11 +19,10 @@ class MarketplaceApi {
     required String name,
     required String email,
     required String mobile,
-    required String role,
   }) async {
     await _send(
       '/auth/register',
-      data: {'name': name, 'email': email, 'mobile': mobile, 'role': role},
+      data: {'name': name, 'email': email, 'mobile': mobile},
     );
     return {'email': email};
   }
@@ -98,6 +99,46 @@ class MarketplaceApi {
     return _get('/listings/$slug');
   }
 
+  Future<List<Map<String, dynamic>>> industries() async =>
+      _list(await _get('/industries'));
+
+  Future<List<Map<String, dynamic>>> categories() async =>
+      _list(await _get('/categories'));
+
+  Future<Map<String, dynamic>> companySetupForm(String registrySubmissionId) {
+    return _get('/registry-submissions/$registrySubmissionId/setup-form');
+  }
+
+  Future<Map<String, dynamic>> submitCompanySetup({
+    required String registrySubmissionId,
+    required String formId,
+    required Map<String, dynamic> answers,
+    required Map<String, List<String>> imagePaths,
+    required Map<String, List<String>> documentPaths,
+    required Set<String> multipleImageKeys,
+    required Set<String> multipleDocumentKeys,
+  }) async {
+    final formData = FormData()
+      ..fields.add(MapEntry('form_id', formId))
+      ..fields.add(MapEntry('answers', jsonEncode(answers)));
+
+    for (final entry in [...imagePaths.entries, ...documentPaths.entries]) {
+      for (final path in entry.value) {
+        final field =
+            multipleImageKeys.contains(entry.key) ||
+                multipleDocumentKeys.contains(entry.key)
+            ? 'files[${entry.key}][]'
+            : 'files[${entry.key}]';
+        formData.files.add(MapEntry(field, await MultipartFile.fromFile(path)));
+      }
+    }
+
+    return _send(
+      '/registry-submissions/$registrySubmissionId/setup-submissions',
+      data: formData,
+    );
+  }
+
   Future<List<Map<String, dynamic>>> registrySubmissions() async =>
       _list(await _get('/registry-submissions'));
 
@@ -134,6 +175,27 @@ class MarketplaceApi {
   Future<List<Map<String, dynamic>>> interests() async =>
       _list(await _get('/buyer/interests'));
 
+  Future<List<Map<String, dynamic>>> conversations() async =>
+      _list(await _get('/conversations'));
+
+  Future<Map<String, dynamic>> createConversation(String listingId) {
+    return _send('/conversations', data: {'listing_id': listingId});
+  }
+
+  Future<List<Map<String, dynamic>>> conversationMessages(
+    String conversationId,
+  ) async => _list(await _get('/conversations/$conversationId/messages'));
+
+  Future<Map<String, dynamic>> sendConversationMessage({
+    required String conversationId,
+    required String body,
+  }) {
+    return _send(
+      '/conversations/$conversationId/messages',
+      data: {'body': body},
+    );
+  }
+
   Future<void> expressInterest(String id, String message) {
     return _send('/buyer/listings/$id/interest', data: {'message': message});
   }
@@ -159,10 +221,7 @@ class MarketplaceApi {
     }
   }
 
-  Future<Map<String, dynamic>> _send(
-    String path, {
-    Map<String, dynamic>? data,
-  }) async {
+  Future<Map<String, dynamic>> _send(String path, {Object? data}) async {
     try {
       final response = await _dio.post(path, data: data);
       return _body(response.data);

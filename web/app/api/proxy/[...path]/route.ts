@@ -21,6 +21,7 @@ async function forward(request: NextRequest, context: Context) {
       method: request.method,
       headers,
       body,
+      signal: request.signal,
     });
     const payload = await response.arrayBuffer();
 

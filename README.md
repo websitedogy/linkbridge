@@ -35,7 +35,7 @@ Open a new terminal before using `php` or `composer`. Both were added to the use
 ## Start the applications
 
 ```text
-Backend:
+Backend only:
 cd backend
 php artisan serve
 ```
@@ -52,13 +52,16 @@ npm run dev
 
 Verified: the dev server became ready and `GET /` returned 200. If port 3000 is already taken, Next.js picks the next free port.
 
+## Edit the public homepage
+
+Open `/admin/homepage-contents` in the Laravel admin panel. Choose the hero image and drag/zoom it in the 16:9 crop editor, customize the title size and text colors, then enable **Publish on homepage** and save. The paragraph stays at 19px. Only published settings appear on the public homepage.
+
 ```text
 Mobile:
-cd mobile
-flutter run
+powershell -ExecutionPolicy Bypass -File scripts\mobile-dev.ps1
 ```
 
-Verified in this session: `flutter analyze`, `flutter test`, and `flutter build apk --debug`. An interactive `flutter run` session was not left running. iOS cannot be compiled on Windows.
+For USB-connected Android testing, this script starts or verifies PostgreSQL and the API, checks the database connection, sets up ADB port forwarding, then runs Flutter against `127.0.0.1:8000`. The API runs separately from Flutter, so stopping Flutter does not stop the backend. Keep the PC awake and the phone connected for long test sessions. Use `-SetupOnly` to start/check services and forwarding without launching Flutter. iOS cannot be compiled on Windows.
 
 ## Checks
 

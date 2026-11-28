@@ -21,15 +21,11 @@ class AppEnv {
       case 'production':
         return 'https://api.example.com/api/v1';
       default:
-        // USB: adb reverse tcp:8010 tcp:8010
-        return 'http://127.0.0.1:8010/api/v1';
+        return 'http://127.0.0.1:8000/api/v1';
     }
   }
 
   static String? get apiFallbackUrl {
-    if (_apiBaseUrlOverride.isNotEmpty || name != 'development') {
-      return null;
-    }
-    return 'http://192.168.0.100:8010/api/v1';
+    return null;
   }
 }

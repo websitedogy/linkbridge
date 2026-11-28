@@ -11,7 +11,7 @@ final _ready = Provider<String>((ref) => 'ok');
 void main() {
   test('development API client uses the local API', () {
     expect(AppEnv.name, 'development');
-    expect(AppEnv.apiBaseUrl, 'http://localhost:8000/api/v1');
+    expect(AppEnv.apiBaseUrl, 'http://127.0.0.1:8000/api/v1');
 
     final client = createApiClient();
     expect(client, isA<Dio>());

@@ -34,14 +34,16 @@ class AuthMessagesTest extends TestCase
             'name' => 'Demo Buyer',
             'email' => 'buyer@example.com',
             'mobile' => '9991112222',
-            'role' => 'buyer',
+            'role' => 'admin',
         ])->assertCreated()->assertJsonPath('data.email', 'buyer@example.com');
 
         $this->assertNotEmpty($created->json('data.otp'));
-        $this->assertSame(
-            UserStatus::PendingVerification,
-            User::query()->where('email', 'buyer@example.com')->first()?->status,
-        );
+        $user = User::query()->where('email', 'buyer@example.com')->firstOrFail();
+        $this->assertSame(UserStatus::PendingVerification, $user->status);
+        $this->assertNull($user->role);
+        $this->assertFalse($user->isAdmin());
+        $this->assertNotNull($user->buyerProfile);
+        $this->assertNotNull($user->sellerProfile);
 
         $this->postJson('/api/v1/auth/verify-otp', [
             'email' => 'buyer@example.com',
@@ -50,7 +52,7 @@ class AuthMessagesTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('errors.otp.0', 'The OTP is incorrect.');
 
-        $this->postJson('/api/v1/auth/verify-otp', [
+        $verified = $this->postJson('/api/v1/auth/verify-otp', [
             'email' => 'buyer@example.com',
             'otp' => $created->json('data.otp'),
         ])
@@ -58,6 +60,7 @@ class AuthMessagesTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.user.email', 'buyer@example.com');
 
+        $this->assertArrayNotHasKey('role', $verified->json('data.user'));
         $this->assertSame(
             UserStatus::Active,
             User::query()->where('email', 'buyer@example.com')->first()?->status,
@@ -72,7 +75,6 @@ class AuthMessagesTest extends TestCase
             'name' => 'Another Buyer',
             'email' => 'buyer@example.com',
             'mobile' => '9991112223',
-            'role' => 'buyer',
         ])
             ->assertStatus(422)
             ->assertJsonPath('success', false)
@@ -85,14 +87,12 @@ class AuthMessagesTest extends TestCase
             'name' => 'Mobile Buyer',
             'email' => 'mobile@example.com',
             'mobile' => '9876543210',
-            'role' => 'buyer',
         ])->assertCreated();
 
         $this->postJson('/api/v1/auth/register', [
             'name' => 'Second Mobile',
             'email' => 'second@example.com',
             'mobile' => '9876543210',
-            'role' => 'seller',
         ])
             ->assertStatus(422)
             ->assertJsonPath('success', false)
@@ -105,7 +105,6 @@ class AuthMessagesTest extends TestCase
             'name' => 'Demo Buyer',
             'email' => 'buyer@example.com',
             'mobile' => '9991112222',
-            'role' => 'buyer',
         ])->assertCreated();
 
         $this->postJson('/api/v1/auth/verify-otp', [

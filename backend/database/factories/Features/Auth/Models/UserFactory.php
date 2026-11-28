@@ -34,7 +34,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => UserRole::Buyer,
+            'role' => null,
             'status' => UserStatus::Active,
             'remember_token' => Str::random(10),
         ];
@@ -46,34 +46,26 @@ class UserFactory extends Factory
     public function configure(): static
     {
         return $this->afterCreating(function (User $user) {
-            if (! $user->hasRole($user->role->value)) {
+            if ($user->role?->isStaff() && ! $user->hasRole($user->role->value)) {
                 $user->assignRole($user->role->value);
             }
 
             $user->profile()->firstOrCreate(
                 ['user_id' => $user->id],
-                ['profile_type' => $user->role->value, 'display_name' => $user->name],
+                ['profile_type' => $user->role?->value ?? 'member', 'display_name' => $user->name],
             );
 
-            if ($user->role === UserRole::Buyer) {
+            if (! $user->role?->isStaff()) {
                 $user->buyerProfile()->firstOrCreate(
                     ['user_id' => $user->id],
                     ['investor_type' => 'individual', 'verification_status' => VerificationStatus::Pending],
                 );
-            }
-
-            if ($user->role === UserRole::Seller) {
                 $user->sellerProfile()->firstOrCreate(
                     ['user_id' => $user->id],
                     ['seller_type' => 'owner', 'verification_status' => VerificationStatus::Pending],
                 );
             }
         });
-    }
-
-    public function seller(): static
-    {
-        return $this->state(fn () => ['role' => UserRole::Seller]);
     }
 
     public function admin(): static

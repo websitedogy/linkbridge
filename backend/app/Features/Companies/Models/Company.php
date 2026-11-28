@@ -5,6 +5,7 @@ namespace App\Features\Companies\Models;
 use App\Features\Auth\Enums\VerificationStatus;
 use App\Features\Auth\Models\User;
 use App\Features\Companies\Enums\BusinessType;
+use App\Features\Companies\Enums\CompanyType;
 use App\Features\Directory\Models\Category;
 use App\Features\Directory\Models\Industry;
 use App\Features\Directory\Models\Location;
@@ -35,6 +36,7 @@ class Company extends Model
         'employee_count',
         'website',
         'business_type',
+        'company_type',
         'description',
         'status',
         'verification_status',
@@ -44,6 +46,7 @@ class Company extends Model
     {
         return [
             'business_type' => BusinessType::class,
+            'company_type' => CompanyType::class,
             'verification_status' => VerificationStatus::class,
         ];
     }

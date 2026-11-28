@@ -10,9 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/primary_button.dart';
-import '../../../core/models/user_role.dart';
 import '../application/auth_copy.dart';
-import '../application/user_role_controller.dart';
 
 class CreateAccountScreen extends ConsumerStatefulWidget {
   const CreateAccountScreen({super.key});
@@ -56,7 +54,6 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
         name: _name.text.trim(),
         email: email,
         mobile: _mobile.text.trim(),
-        role: (ref.read(userRoleProvider) ?? UserRole.buyer).name,
       );
     } on ApiException catch (error) {
       if (!mounted) {

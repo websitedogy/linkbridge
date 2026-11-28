@@ -4,6 +4,7 @@ namespace App\Features\Listings\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class ListingResource extends JsonResource
 {
@@ -26,10 +27,16 @@ class ListingResource extends JsonResource
             'profit_max' => $this->profit_max_minor,
             'employee_min' => $this->employee_min,
             'employee_max' => $this->employee_max,
+            'custom_details' => $this->custom_details ?? [],
             'listing_type' => $this->listing_type?->value,
             'visibility' => strtoupper($this->visibility->value),
             'status' => $owner ? strtoupper($this->status->value) : ($this->status->value === 'published' ? 'PUBLISHED' : null),
             'published_at' => $this->published_at,
+            'seller_profile_image_url' => $this->whenLoaded('seller', function (): ?string {
+                $path = $this->seller?->profile?->profile_image;
+
+                return $path ? Storage::disk('public')->url($path) : null;
+            }),
             'company' => [
                 'id' => $this->company?->id,
                 'public_name' => $this->company?->public_name,
@@ -45,6 +52,7 @@ class ListingResource extends JsonResource
                 'founded_year' => $this->company?->founded_year,
                 'employee_count' => $this->company?->employee_count,
                 'business_type' => $this->company?->business_type?->value,
+                'company_type' => $this->company?->company_type?->value,
                 'website' => $this->when($owner, $this->company?->website),
                 'description' => $this->company?->description,
             ],

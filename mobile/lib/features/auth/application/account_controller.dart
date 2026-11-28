@@ -5,35 +5,35 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../data/marketplace_api.dart';
 
-import '../../../core/models/user_role.dart';
-
 class AppAccount {
   const AppAccount({
     required this.name,
     required this.contact,
     this.email = '',
     this.mobile = '',
-    this.role,
     this.password = '',
+    this.profileImageUrl,
   });
 
   final String name;
   final String contact;
   final String email;
   final String mobile;
-  final UserRole? role;
   final String password;
+  final String? profileImageUrl;
 
   factory AppAccount.fromApi(Map<String, dynamic> user) {
     final email = user['email']?.toString() ?? '';
     final mobile = user['mobile']?.toString() ?? '';
-    final roleName = user['role']?.toString().toLowerCase();
+    final profile = user['profile'];
     return AppAccount(
       name: user['name']?.toString() ?? '',
       email: email,
       mobile: mobile,
       contact: email.isNotEmpty ? email : mobile,
-      role: UserRole.values.where((role) => role.name == roleName).firstOrNull,
+      profileImageUrl: profile is Map
+          ? profile['profile_image_url']?.toString()
+          : null,
     );
   }
 
@@ -42,16 +42,16 @@ class AppAccount {
     String? contact,
     String? email,
     String? mobile,
-    UserRole? role,
     String? password,
+    String? profileImageUrl,
   }) {
     return AppAccount(
       name: name ?? this.name,
       contact: contact ?? this.contact,
       email: email ?? this.email,
       mobile: mobile ?? this.mobile,
-      role: role ?? this.role,
       password: password ?? this.password,
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
     );
   }
 }
@@ -80,7 +80,7 @@ class AccountStore {
       'contact': account.contact,
       'email': account.email,
       'mobile': account.mobile,
-      'role': account.role?.name,
+      'profileImageUrl': account.profileImageUrl,
     });
     _memory = raw;
     try {
@@ -99,16 +99,13 @@ class AccountStore {
     if (raw == null || raw.isEmpty) return null;
     try {
       final map = jsonDecode(raw) as Map<String, dynamic>;
-      final roleName = map['role']?.toString();
       return AppAccount(
         name: map['name']?.toString() ?? '',
         contact: map['contact']?.toString() ?? '',
         email: map['email']?.toString() ?? '',
         mobile: map['mobile']?.toString() ?? '',
-        role: UserRole.values
-            .where((role) => role.name == roleName)
-            .firstOrNull,
         password: map['password']?.toString() ?? '',
+        profileImageUrl: map['profileImageUrl']?.toString(),
       );
     } catch (_) {
       return null;

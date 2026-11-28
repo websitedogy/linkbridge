@@ -3,6 +3,7 @@
 namespace App\Features\Listings\Http\Requests;
 
 use App\Features\Companies\Enums\BusinessType;
+use App\Features\Companies\Enums\CompanyType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -27,6 +28,8 @@ class ListingIndexRequest extends FormRequest
             'min_revenue' => ['nullable', 'integer', 'min:0'],
             'max_revenue' => ['nullable', 'integer', 'min:0'],
             'business_type' => ['nullable', Rule::enum(BusinessType::class)],
+            'company_type' => ['nullable', Rule::enum(CompanyType::class)],
+            'featured' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(['newest', 'price_asc', 'price_desc'])],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],

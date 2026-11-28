@@ -2,14 +2,17 @@
 
 namespace App\Features\Auth\Services;
 
-use App\Features\Auth\Enums\UserRole;
 use App\Features\Auth\Enums\UserStatus;
 use App\Features\Auth\Enums\VerificationStatus;
 use App\Features\Auth\Models\User;
 use App\Features\Core\Services\AuditLogger;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
@@ -21,14 +24,6 @@ class AuthService
 
     public function register(array $data): array
     {
-        $role = UserRole::from($data['role'] ?? UserRole::Buyer->value);
-
-        if (! $role->isPublic()) {
-            throw ValidationException::withMessages([
-                'role' => ['This role cannot be registered publicly.'],
-            ]);
-        }
-
         $email = strtolower(trim((string) $data['email']));
         $mobile = trim((string) $data['mobile']);
         $name = trim((string) $data['name']);
@@ -50,12 +45,13 @@ class AuthService
             ]);
         }
 
-        $user = DB::transaction(function () use ($data, $role, $email, $mobile, $name, $existing) {
+        $user = DB::transaction(function () use ($data, $email, $mobile, $name, $existing) {
             if ($existing !== null) {
                 $existing->name = $name;
                 $existing->mobile = $mobile;
-                $existing->role = $role;
+                $existing->role = null;
                 $existing->save();
+                $this->initializeMarketplaceMember($existing, $name);
 
                 return $existing->load(['profile', 'buyerProfile', 'sellerProfile']);
             }
@@ -65,31 +61,12 @@ class AuthService
                 'email' => $email,
                 'mobile' => $mobile,
                 'password' => $data['password'] ?? Str::password(32),
-                'role' => $role,
+                'role' => null,
                 'status' => UserStatus::PendingVerification,
             ]);
 
-            $user->assignRole($role->value);
-            $user->profile()->create([
-                'profile_type' => $role->value,
-                'display_name' => $name,
-            ]);
-
-            if ($role === UserRole::Buyer) {
-                $user->buyerProfile()->create([
-                    'investor_type' => 'individual',
-                    'verification_status' => VerificationStatus::Pending,
-                ]);
-            }
-
-            if ($role === UserRole::Seller) {
-                $user->sellerProfile()->create([
-                    'seller_type' => 'owner',
-                    'verification_status' => VerificationStatus::Pending,
-                ]);
-            }
-
-            $this->audit->log('auth.registered', $user, $user, ['role' => $role->value]);
+            $this->initializeMarketplaceMember($user, $name);
+            $this->audit->log('auth.registered', $user, $user);
 
             return $user->load(['profile', 'buyerProfile', 'sellerProfile']);
         });
@@ -147,6 +124,9 @@ class AuthService
 
     public function updateProfile(User $user, array $data): User
     {
+        $profileImage = $data['profile_image'] ?? null;
+        unset($data['profile_image']);
+
         if (! empty($data['password'])) {
             if (empty($data['current_password']) || ! Hash::check($data['current_password'], $user->password)) {
                 throw ValidationException::withMessages([
@@ -157,19 +137,55 @@ class AuthService
             $user->password = $data['password'];
         }
 
-        $user->name = $data['name'];
-        $user->email = filled($data['email'] ?? null) ? $data['email'] : null;
-        $user->mobile = filled($data['mobile'] ?? null) ? $data['mobile'] : null;
-
-        if ($user->email === null && $user->mobile === null) {
-            throw ValidationException::withMessages([
-                'email' => ['Enter an email or mobile number.'],
-            ]);
+        $profileImagePath = null;
+        if ($profileImage instanceof UploadedFile) {
+            $profileImagePath = $profileImage->storePublicly('profile-images/'.$user->id, 'public');
+            if (! is_string($profileImagePath)) {
+                throw new RuntimeException('The profile image could not be stored.');
+            }
         }
 
-        $user->save();
-        $user->profile?->update(['display_name' => $user->name]);
-        $this->audit->log('auth.profile_updated', $user, $user);
+        $oldProfileImagePath = null;
+
+        try {
+            DB::transaction(function () use ($user, $data, $profileImagePath, &$oldProfileImagePath): void {
+                $user->name = $data['name'];
+                $user->email = filled($data['email'] ?? null) ? strtolower(trim((string) $data['email'])) : null;
+                $user->mobile = filled($data['mobile'] ?? null) ? trim((string) $data['mobile']) : null;
+
+                if ($user->email === null && $user->mobile === null) {
+                    throw ValidationException::withMessages([
+                        'email' => ['Enter an email or mobile number.'],
+                    ]);
+                }
+
+                $user->save();
+
+                $profile = $user->profile()->firstOrCreate([], [
+                    'profile_type' => 'member',
+                    'display_name' => $user->name,
+                ]);
+                $profile->display_name = $user->name;
+
+                if ($profileImagePath !== null) {
+                    $oldProfileImagePath = $profile->profile_image;
+                    $profile->profile_image = $profileImagePath;
+                }
+
+                $profile->save();
+                $this->audit->log('auth.profile_updated', $user, $user);
+            });
+        } catch (Throwable $exception) {
+            if ($profileImagePath !== null) {
+                Storage::disk('public')->delete($profileImagePath);
+            }
+
+            throw $exception;
+        }
+
+        if ($oldProfileImagePath !== null && $oldProfileImagePath !== $profileImagePath) {
+            Storage::disk('public')->delete($oldProfileImagePath);
+        }
 
         return $user->load(['profile', 'buyerProfile', 'sellerProfile']);
     }
@@ -191,5 +207,21 @@ class AuthService
         }
 
         return $payload;
+    }
+
+    private function initializeMarketplaceMember(User $user, string $name): void
+    {
+        $user->profile()->updateOrCreate([], [
+            'profile_type' => 'member',
+            'display_name' => $name,
+        ]);
+        $user->buyerProfile()->firstOrCreate([], [
+            'investor_type' => 'individual',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
+        $user->sellerProfile()->firstOrCreate([], [
+            'seller_type' => 'owner',
+            'verification_status' => VerificationStatus::Pending,
+        ]);
     }
 }

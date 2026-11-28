@@ -20,6 +20,8 @@ coverage/
 
 .local/
 
+Untitled-*.txt
+
 backend/database/*.sqlite
 backend/database/*.sqlite-journal
 backend/bootstrap/cache/*.php

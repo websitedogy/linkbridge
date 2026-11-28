@@ -79,7 +79,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   void _listCompany() {
     final signedIn = ref.read(sessionProvider).asData?.value != null;
-    context.go(signedIn ? '/sale' : '/register?role=seller');
+    context.go(signedIn ? '/sale' : '/register');
   }
 
   @override

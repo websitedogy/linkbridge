@@ -14,7 +14,7 @@ class ListingPolicy
 
     public function create(User $user): bool
     {
-        return $user->role?->value === 'seller';
+        return $user->isMarketplaceMember();
     }
 
     public function update(User $user, Listing $listing): bool

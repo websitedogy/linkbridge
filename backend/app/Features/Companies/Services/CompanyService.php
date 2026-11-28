@@ -35,6 +35,7 @@ class CompanyService
                 'employee_count' => $data['employee_count'] ?? null,
                 'website' => $data['website'] ?? null,
                 'business_type' => $data['business_type'],
+                'company_type' => $data['company_type'] ?? null,
                 'description' => $data['description'] ?? null,
                 'status' => 'active',
                 'verification_status' => VerificationStatus::Pending,

@@ -1,6 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../state/session.dart';
 import '../data/buyer_mock.dart';
+
+final liveListingsProvider = FutureProvider<List<BuyerListing>>((ref) async {
+  final rows = await ref
+      .watch(apiProvider)
+      .listings(query: '?per_page=20&sort=newest');
+  return rows.map(BuyerListing.fromApi).toList(growable: false);
+});
+
+final liveListingProvider = FutureProvider.family<BuyerListing, String>((
+  ref,
+  slug,
+) async {
+  final row = await ref.watch(apiProvider).listing(slug);
+  return BuyerListing.fromApi(row);
+});
 
 class ListingsController extends Notifier<List<BuyerListing>> {
   @override

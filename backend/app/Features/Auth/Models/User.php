@@ -52,6 +52,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->role?->isStaff() === true;
     }
 
+    public function isMarketplaceMember(): bool
+    {
+        return $this->role === null;
+    }
+
     public function profile(): HasOne
     {
         return $this->hasOne(Profile::class);

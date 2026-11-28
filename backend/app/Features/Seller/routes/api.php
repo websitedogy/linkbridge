@@ -4,7 +4,7 @@ use App\Features\Seller\Http\Controllers\Api\SellerEngagementController;
 use App\Features\Seller\Http\Controllers\Api\SellerListingController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'role:seller'])->prefix('seller')->group(function (): void {
+Route::middleware('auth:sanctum')->prefix('seller')->group(function (): void {
     Route::get('listings', [SellerListingController::class, 'index']);
     Route::post('listings', [SellerListingController::class, 'store']);
     Route::get('listings/{listing}', [SellerListingController::class, 'show']);

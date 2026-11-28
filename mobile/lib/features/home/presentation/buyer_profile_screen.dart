@@ -58,6 +58,8 @@ class _BuyerProfileScreenState extends ConsumerState<BuyerProfileScreen> {
               : _AccountDetails(
                   account: account,
                   onEdit: () => context.pushNamed(AppRoutes.editProfile),
+                  onRequestDeletion: () =>
+                      context.pushNamed(AppRoutes.accountDeletionRequest),
                   onSignOut: () async {
                     await ref
                         .read(accountControllerProvider.notifier)
@@ -76,11 +78,13 @@ class _AccountDetails extends StatelessWidget {
   const _AccountDetails({
     required this.account,
     required this.onEdit,
+    required this.onRequestDeletion,
     required this.onSignOut,
   });
 
   final AppAccount account;
   final VoidCallback onEdit;
+  final VoidCallback onRequestDeletion;
   final Future<void> Function() onSignOut;
 
   @override
@@ -89,51 +93,63 @@ class _AccountDetails extends StatelessWidget {
 
     return Column(
       children: [
-        Text('Profile', style: AppTypography.section()),
-        const SizedBox(height: AppSpacing.lg),
-        CircleAvatar(
-          radius: 40,
-          backgroundColor: const Color(0xFFE8EEF9),
-          child: Text(
-            _initials(account.name),
-            style: AppTypography.title(color: const Color(0xFF1E3A8A)),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Profile', style: AppTypography.section()),
+                const SizedBox(height: AppSpacing.lg),
+                CircleAvatar(
+                  radius: 40,
+                  backgroundColor: const Color(0xFFE8EEF9),
+                  child: Text(
+                    _initials(account.name),
+                    style: AppTypography.title(color: const Color(0xFF1E3A8A)),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  account.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.title(),
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  'Details from your account',
+                  style: AppTypography.bodySmall(),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                _DetailRow(
+                  icon: Icons.person_outline,
+                  label: 'Full name',
+                  value: account.name,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _DetailRow(
+                  icon: Icons.phone_outlined,
+                  label: 'Mobile',
+                  value: account.mobile.trim().isNotEmpty
+                      ? account.mobile
+                      : (contact.contains('@')
+                            ? '—'
+                            : (contact.isEmpty ? '—' : contact)),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _DetailRow(
+                  icon: Icons.mail_outline,
+                  label: 'Email',
+                  value: account.email.trim().isNotEmpty
+                      ? account.email
+                      : (contact.contains('@') ? contact : '—'),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          account.name,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: AppTypography.title(),
-        ),
-        const SizedBox(height: AppSpacing.xxs),
-        Text('Details from your account', style: AppTypography.bodySmall()),
         const SizedBox(height: AppSpacing.lg),
-        _DetailRow(
-          icon: Icons.person_outline,
-          label: 'Full name',
-          value: account.name,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        _DetailRow(
-          icon: Icons.phone_outlined,
-          label: 'Mobile',
-          value: account.mobile.trim().isNotEmpty
-              ? account.mobile
-              : (contact.contains('@')
-                    ? '—'
-                    : (contact.isEmpty ? '—' : contact)),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        _DetailRow(
-          icon: Icons.mail_outline,
-          label: 'Email',
-          value: account.email.trim().isNotEmpty
-              ? account.email
-              : (contact.contains('@') ? contact : '—'),
-        ),
-        const Spacer(),
         SizedBox(
           width: double.infinity,
           height: AppSpacing.minTouch,
@@ -148,6 +164,23 @@ class _AccountDetails extends StatelessWidget {
             ),
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: const Text('Edit profile'),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SizedBox(
+          width: double.infinity,
+          height: AppSpacing.minTouch,
+          child: OutlinedButton.icon(
+            onPressed: onRequestDeletion,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.error,
+              side: const BorderSide(color: Color(0xFFF3C7C4)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.button),
+              ),
+            ),
+            icon: const Icon(Icons.person_remove_outlined, size: 18),
+            label: const Text('Request account deletion'),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),

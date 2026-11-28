@@ -29,7 +29,7 @@ class SessionController extends AsyncNotifier<Map<String, dynamic>?> {
     return ref.read(apiProvider).requestOtp(email: email);
   }
 
-  Future<String?> verifyOtp({required String email, required String otp}) {
+  Future<void> verifyOtp({required String email, required String otp}) {
     return _authenticate(
       () => ref.read(apiProvider).verifyOtp(email: email, otp: otp),
     );
@@ -39,11 +39,10 @@ class SessionController extends AsyncNotifier<Map<String, dynamic>?> {
     required String name,
     required String email,
     required String mobile,
-    required String role,
   }) {
     return ref
         .read(apiProvider)
-        .register(name: name, email: email, mobile: mobile, role: role)
+        .register(name: name, email: email, mobile: mobile)
         .then((_) {});
   }
 
@@ -52,7 +51,7 @@ class SessionController extends AsyncNotifier<Map<String, dynamic>?> {
     state = const AsyncData(null);
   }
 
-  Future<String?> _authenticate(
+  Future<void> _authenticate(
     Future<Map<String, dynamic>?> Function() action,
   ) async {
     state = const AsyncLoading();
@@ -60,8 +59,6 @@ class SessionController extends AsyncNotifier<Map<String, dynamic>?> {
       final user = await action();
       final profile = await ref.read(apiProvider).me();
       state = AsyncData(profile ?? user);
-      final role = (profile ?? user)?['role'];
-      return role is String ? role : null;
     } catch (error, stack) {
       state = AsyncError(error, stack);
       rethrow;

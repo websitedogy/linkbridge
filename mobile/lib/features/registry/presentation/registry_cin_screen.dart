@@ -29,10 +29,12 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
   final _cin = TextEditingController();
   final _directorContact = TextEditingController();
   final _directorEmail = TextEditingController();
+  final _locationController = TextEditingController();
   final _detector = LocationDetector();
 
   String? _companyType;
   DetectedLocation? _location;
+  var _locationEdited = false;
   var _locating = true;
   var _busy = false;
   String? _locationError;
@@ -55,10 +57,12 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
     _cin.dispose();
     _directorContact.dispose();
     _directorEmail.dispose();
+    _locationController.dispose();
     super.dispose();
   }
 
   Future<void> _detectLocation() async {
+    _locationEdited = false;
     setState(() {
       _locating = true;
       _locationError = null;
@@ -68,8 +72,13 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
       if (!mounted) {
         return;
       }
+      if (_locationEdited) {
+        setState(() => _locating = false);
+        return;
+      }
       setState(() {
         _location = location;
+        _locationController.text = location.label;
         _locating = false;
       });
     } on LocationDetectException catch (error) {
@@ -77,7 +86,9 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
         return;
       }
       setState(() {
-        _locationError = error.message;
+        if (!_locationEdited) {
+          _locationError = error.message;
+        }
         _locating = false;
       });
     } catch (_) {
@@ -85,7 +96,9 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
         return;
       }
       setState(() {
-        _locationError = 'Could not detect your current location. Try again.';
+        if (!_locationEdited) {
+          _locationError = 'Could not detect your current location. Try again.';
+        }
         _locating = false;
       });
     }
@@ -104,16 +117,15 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
       return;
     }
     final companyType = _companyType;
-    final location = _location;
     if (companyType == null) {
       return;
     }
-    if (location == null) {
-      setState(() {
-        _error = _locationError ?? 'Wait for location to be detected.';
-      });
-      return;
-    }
+    final locationLabel = _locationController.text.trim();
+    final detectedLocation = _location;
+    final location =
+        detectedLocation != null && detectedLocation.label == locationLabel
+        ? detectedLocation
+        : DetectedLocation(label: locationLabel);
 
     final cin = _cin.text.trim().toUpperCase();
     setState(() {
@@ -164,7 +176,7 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Submitted. Status is Unverified.')),
+      const SnackBar(content: Text('Submitted. Status is Pending review.')),
     );
     context.goNamed(AppRoutes.sellTab);
   }
@@ -190,7 +202,7 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
             ),
             children: [
               Text(
-                'Enter company details. After submit they appear on Sell as Unverified.',
+                'Enter company details. After submission, the Registry team will review them.',
                 style: AppTypography.body(color: AppColors.textSecondary),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -282,20 +294,29 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
               const SizedBox(height: AppSpacing.md),
               _LocationCard(
                 locating: _locating,
-                location: _location?.label,
+                controller: _locationController,
                 error: _locationError,
                 onRetry: _detectLocation,
+                onChanged: (value) {
+                  _locationEdited = true;
+                  final label = value.trim();
+                  setState(() {
+                    _location = label.isEmpty
+                        ? null
+                        : DetectedLocation(label: label);
+                    _locationError = null;
+                  });
+                },
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.sm),
-                Text(_error!, style: AppTypography.body(color: AppColors.error)),
+                Text(
+                  _error!,
+                  style: AppTypography.body(color: AppColors.error),
+                ),
               ],
               const SizedBox(height: AppSpacing.lg),
-              PrimaryButton(
-                label: 'Submit',
-                busy: _busy,
-                onPressed: _locating ? null : _submit,
-              ),
+              PrimaryButton(label: 'Submit', busy: _busy, onPressed: _submit),
             ],
           ),
         ),
@@ -307,13 +328,15 @@ class _RegistryCinScreenState extends ConsumerState<RegistryCinScreen> {
 class _LocationCard extends StatelessWidget {
   const _LocationCard({
     required this.locating,
+    required this.controller,
     required this.onRetry,
-    this.location,
+    required this.onChanged,
     this.error,
   });
 
   final bool locating;
-  final String? location;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
   final String? error;
   final VoidCallback onRetry;
 
@@ -327,37 +350,53 @@ class _LocationCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(color: AppColors.border),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.my_location, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Current location', style: AppTypography.section()),
-                const SizedBox(height: AppSpacing.xxs),
-                if (locating)
-                  Text(
-                    'Detecting your location…',
-                    style: AppTypography.bodySmall(),
-                  )
-                else if (location != null)
-                  Text(location!, style: AppTypography.body())
-                else
-                  Text(
-                    error ?? 'Location not available',
-                    style: AppTypography.body(color: AppColors.error),
-                  ),
-              ],
+          Row(
+            children: [
+              Expanded(
+                child: Text('Current location', style: AppTypography.section()),
+              ),
+              TextButton.icon(
+                onPressed: locating ? null : onRetry,
+                icon: const Icon(Icons.my_location, size: 18),
+                label: Text(locating ? 'Detecting…' : 'Detect'),
+              ),
+            ],
+          ),
+          Text(
+            'Detect automatically or enter a city, area, or address.',
+            style: AppTypography.bodySmall(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextFormField(
+            controller: controller,
+            onChanged: onChanged,
+            textInputAction: TextInputAction.next,
+            style: AppTypography.body(),
+            decoration: const InputDecoration(
+              hintText: 'City, area or address',
+              prefixIcon: Icon(Icons.location_on_outlined),
             ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Enter a location or detect your current location';
+              }
+              return null;
+            },
           ),
-          IconButton(
-            tooltip: 'Refresh location',
-            onPressed: locating ? null : onRetry,
-            icon: const Icon(Icons.refresh),
-          ),
+          if (locating) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Detecting your location…',
+              style: AppTypography.bodySmall(color: AppColors.textSecondary),
+            ),
+          ],
+          if (error != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(error!, style: AppTypography.body(color: AppColors.error)),
+          ],
         ],
       ),
     );

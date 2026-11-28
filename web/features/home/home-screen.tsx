@@ -3,44 +3,43 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { useSession } from "@/features/auth/use-session";
 
 const companyTypes = [
   {
     name: "LLP",
     count: "2 for sale",
-    keyword: "LLP",
-    tone: "bg-blue-50 text-blue-800",
+    type: "llp",
+    tone: "bg-[#EAF1FC] text-[#0B2E71]",
   },
   {
     name: "Pvt Ltd",
     count: "2 for sale",
-    keyword: "Pvt Ltd",
-    tone: "bg-emerald-50 text-emerald-800",
+    type: "pvt-ltd",
+    tone: "bg-[#EAF6EC] text-[#087F32]",
   },
   {
     name: "OPC",
     count: "2 for sale",
-    keyword: "OPC",
-    tone: "bg-orange-50 text-orange-800",
+    type: "opc",
+    tone: "bg-[#EAF1FC] text-[#0B2E71]",
   },
   {
     name: "Section 8",
     count: "2 for sale",
-    keyword: "Section 8",
-    tone: "bg-violet-50 text-violet-800",
+    type: "section-8",
+    tone: "bg-[#EAF6EC] text-[#087F32]",
   },
   {
     name: "Nidhi Company",
     count: "1 for sale",
-    keyword: "Nidhi",
-    tone: "bg-rose-50 text-rose-800",
+    type: "nidhi",
+    tone: "bg-[#EAF1FC] text-[#0B2E71]",
   },
   {
     name: "Producer Company",
     count: "2 for sale",
-    keyword: "Producer",
-    tone: "bg-sky-50 text-sky-800",
+    type: "producer",
+    tone: "bg-[#EAF6EC] text-[#087F32]",
   },
 ] as const;
 
@@ -116,17 +115,15 @@ const industries = [
 
 export function HomeScreen() {
   const router = useRouter();
-  const session = useSession();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [notice, setNotice] = useState("");
   const [saved, setSaved] = useState<string[]>([]);
+  const [location, setLocation] = useState("All India");
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const keyword = String(formData.get("keyword") ?? "").trim();
-    const location = String(formData.get("location") ?? "").trim();
     const query = [
       keyword,
       location && location !== "All India" ? location : "",
@@ -146,119 +143,6 @@ export function HomeScreen() {
 
   return (
     <div className="min-h-dvh bg-[#F7F9FC] text-[#15243A]">
-      <header className="sticky top-0 z-30 border-b border-[#E7EBF1] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-4 md:px-6">
-          <button
-            type="button"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#334155] sm:hidden"
-            aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <MenuIcon open={mobileMenuOpen} />
-          </button>
-          <Link
-            href="/"
-            className="flex shrink-0 items-center gap-1.5 text-[16px] font-bold tracking-tight"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-[#1764F5] text-[19px] font-extrabold leading-none text-white">
-              B
-            </span>
-            <span>LinksBridge</span>
-          </Link>
-          <nav className="ml-6 hidden items-center gap-7 text-xs font-semibold text-[#536174] sm:flex md:ml-8">
-            <Link
-              href="/buy"
-              className="transition-colors hover:text-[#1764F5]"
-            >
-              Buy
-            </Link>
-            <Link
-              href="/sale"
-              className="transition-colors hover:text-[#1764F5]"
-            >
-              Sell
-            </Link>
-            <Link
-              href="/cin-verify"
-              className="transition-colors hover:text-[#1764F5]"
-            >
-              Search
-            </Link>
-          </nav>
-          <div className="ml-auto flex items-center gap-2 md:gap-4">
-            <button
-              type="button"
-              aria-label="Notifications"
-              onClick={() => setNotice("No new notifications")}
-              className="relative rounded-full p-1.5 text-[#334155] transition-colors hover:bg-[#F1F5F9] sm:p-2"
-            >
-              <BellIcon />
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full border border-white bg-[#EF4444]" />
-            </button>
-            <details className="group relative">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-[#E7EBF1] py-0.5 pr-1.5 pl-0.5 transition-colors hover:bg-[#F8FAFC] sm:gap-2 sm:py-1 sm:pr-2 sm:pl-1">
-                <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-[#DCE8FF] text-[11px] font-bold text-[#1764F5] sm:h-7 sm:w-7 sm:text-xs">
-                  {initials(session.data?.name)}
-                </span>
-                <span className="hidden text-xs font-medium sm:inline">
-                  {session.data?.name ?? "Account"}
-                </span>
-                <ChevronDownIcon />
-              </summary>
-              <div className="absolute right-0 z-40 mt-2 w-44 overflow-hidden rounded-xl border border-[#E7EBF1] bg-white py-1 text-sm shadow-xl">
-                {session.data ? (
-                  <Link
-                    href="/profile"
-                    className="block px-4 py-2.5 text-[#334155] hover:bg-[#F1F5F9]"
-                  >
-                    Profile
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      className="block px-4 py-2.5 text-[#334155] hover:bg-[#F1F5F9]"
-                    >
-                      Log in
-                    </Link>
-                    <Link
-                      href="/register"
-                      className="block px-4 py-2.5 text-[#334155] hover:bg-[#F1F5F9]"
-                    >
-                      Create an account
-                    </Link>
-                  </>
-                )}
-              </div>
-            </details>
-          </div>
-        </div>
-        {mobileMenuOpen ? (
-          <nav className="absolute inset-x-0 top-full border-b border-[#E7EBF1] bg-white p-3 shadow-lg sm:hidden">
-            {[
-              { label: "Buy a business", href: "/buy" },
-              { label: "Sell a business", href: "/sale" },
-              { label: "Company search", href: "/cin-verify" },
-            ].map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-xl px-4 py-3 text-sm font-medium text-[#334155] hover:bg-[#F1F5F9]"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
-      </header>
-
-      {notice ? (
-        <p className="bg-[#153C83] px-4 py-2 text-center text-sm text-white">
-          {notice}
-        </p>
-      ) : null}
       <section className="relative isolate overflow-hidden bg-[#EAF1FC]">
         <div
           className="absolute inset-0 -z-20 bg-cover bg-[center_42%]"
@@ -266,15 +150,79 @@ export function HomeScreen() {
             backgroundImage: "url('/link_logo.png')",
           }}
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-white/65 via-white/50 to-[#123D81]/35 md:via-white/40 md:to-[#0C3477]/45" />
+        <div className="absolute inset-0 -z-10 bg-white/75" />
+        <header className="relative z-20 border-b border-white/50 bg-white/65 backdrop-blur-md">
+          <div className="mx-auto flex min-h-[68px] max-w-6xl items-center gap-2 px-3 sm:gap-4 md:px-6">
+            <button
+              type="button"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#26364B] transition-colors hover:bg-white/70 md:hidden"
+              aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <MenuIcon open={mobileMenuOpen} />
+            </button>
+            <nav className="ml-5 hidden items-center gap-7 text-xs font-semibold text-[#334155] md:flex">
+              <Link href="/" className="transition-colors hover:text-[#0B4FA8]">
+                Home
+              </Link>
+              <Link href="/sale" className="transition-colors hover:text-[#0B4FA8]">
+                Sell
+              </Link>
+              <Link href="/cin-verify" className="transition-colors hover:text-[#0B4FA8]">
+                Registry CIN
+              </Link>
+              <Link href="/buy" className="transition-colors hover:text-[#0B4FA8]">
+                Buy
+              </Link>
+            </nav>
+            <label className="relative ml-auto flex shrink-0 items-center gap-2 rounded-xl border border-white/80 bg-white/75 px-2.5 py-1.5 shadow-sm sm:px-3">
+              <PinIcon />
+              <select
+                value={location}
+                onChange={(event) => setLocation(event.target.value)}
+                aria-label="Choose your location"
+                className="max-w-[116px] appearance-none truncate bg-transparent pr-1 text-xs leading-4 font-semibold text-[#203149] outline-none sm:max-w-[150px] sm:text-sm"
+              >
+                <option>All India</option>
+                <option>Hyderabad</option>
+                <option>Bengaluru</option>
+                <option>Mumbai</option>
+                <option>Delhi</option>
+                <option>Chennai</option>
+                <option>Pune</option>
+              </select>
+              <ChevronDownIcon />
+            </label>
+          </div>
+          {mobileMenuOpen ? (
+            <nav aria-label="Mobile navigation" className="absolute inset-x-0 top-full border-b border-[#E7EBF1] bg-white p-3 shadow-lg md:hidden">
+              {[
+                { label: "Home", href: "/" },
+                { label: "Sell", href: "/sale" },
+                { label: "Registry CIN", href: "/cin-verify" },
+                { label: "Buy", href: "/buy" },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block rounded-xl px-4 py-3 text-sm font-medium text-[#334155] hover:bg-[#F1F5F9]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+        </header>
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-5 px-4 pt-6 pb-5 md:min-h-[340px] md:grid-cols-[0.92fr_1.08fr] md:gap-8 md:px-6 md:py-8">
           <div className="relative z-10 translate-x-2 md:translate-x-4">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#1764F5] md:text-xs">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#0B4FA8] md:text-xs">
               Businesses · Opportunities · Growth
             </p>
             <h1 className="mt-2 max-w-xl text-[34px] leading-[1.04] font-extrabold tracking-tight text-[#14243A] sm:text-[42px] md:text-[48px]">
               Buy &amp; Sell
-              <span className="block text-[#1764F5]">Companies</span>
+              <span className="block text-[#0B4FA8]">Companies</span>
             </h1>
             <p className="mt-2 max-w-md text-[13px] leading-5 text-[#536174] md:mt-3 md:text-[15px] md:leading-6">
               Find the right business opportunity or list your company with
@@ -283,7 +231,7 @@ export function HomeScreen() {
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 href="/buy"
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#1764F5] px-4 text-xs font-semibold text-white shadow-[0_5px_14px_rgba(23,100,245,0.2)] transition-colors hover:bg-[#0E54DB] sm:text-sm"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#0B4FA8] px-4 text-xs font-semibold text-white shadow-[0_5px_14px_rgba(23,100,245,0.2)] transition-colors hover:bg-[#0B4FA8] sm:text-sm"
               >
                 <BuildingIcon />
                 Buy a Business
@@ -291,7 +239,7 @@ export function HomeScreen() {
               </Link>
               <Link
                 href="/sale"
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#D9E1EC] bg-white/95 px-4 text-xs font-semibold text-[#26364B] transition-colors hover:border-[#1764F5] hover:text-[#1764F5] sm:text-sm"
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#D9E1EC] bg-white/95 px-4 text-xs font-semibold text-[#26364B] transition-colors hover:border-[#0B4FA8] hover:text-[#0B4FA8] sm:text-sm"
               >
                 <TagIcon />
                 Sell a Business
@@ -321,7 +269,7 @@ export function HomeScreen() {
             onSubmit={search}
             className="relative z-10 rounded-2xl border border-white/80 bg-white/95 p-2 shadow-[0_12px_36px_rgba(17,43,82,0.2)] backdrop-blur md:absolute md:right-[max(calc((100vw-72rem)/2+1.5rem),1.5rem)] md:bottom-7 md:flex md:w-[min(55%,42rem)] md:items-center md:gap-2 md:p-3"
           >
-            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#E2E8F0] px-3 focus-within:border-[#1764F5] md:h-12">
+            <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#E2E8F0] px-3 focus-within:border-[#0B4FA8] md:h-12">
               <SearchIcon />
               <input
                 name="keyword"
@@ -339,24 +287,6 @@ export function HomeScreen() {
               </button>
             </label>
             <div className="mt-2 grid grid-cols-[1fr_auto] gap-2 md:mt-0 md:contents">
-              <label className="flex h-10 items-center gap-2 rounded-xl border border-[#E2E8F0] px-3 text-xs text-[#536174] md:hidden">
-                <GlobeIcon />
-                <select
-                  name="location"
-                  defaultValue="All India"
-                  aria-label="Choose location"
-                  className="min-w-0 flex-1 appearance-none bg-transparent outline-none"
-                >
-                  <option>All India</option>
-                  <option>Hyderabad</option>
-                  <option>Bengaluru</option>
-                  <option>Mumbai</option>
-                  <option>Delhi</option>
-                  <option>Chennai</option>
-                  <option>Pune</option>
-                </select>
-                <ChevronDownIcon />
-              </label>
               <button
                 type="button"
                 aria-expanded={filtersOpen}
@@ -369,7 +299,7 @@ export function HomeScreen() {
             </div>
             <button
               type="submit"
-              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#1764F5] text-sm font-semibold text-white transition-colors hover:bg-[#0E54DB] md:mt-0 md:h-12 md:w-auto md:min-w-28 md:px-5"
+              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#0B4FA8] text-sm font-semibold text-white transition-colors hover:bg-[#0B4FA8] md:mt-0 md:h-12 md:w-auto md:min-w-28 md:px-5"
             >
               <SearchIcon />
               Search
@@ -400,7 +330,7 @@ export function HomeScreen() {
                 onClick={() =>
                   router.push(`/buy?keyword=${encodeURIComponent(industry)}`)
                 }
-                className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#334155] transition-colors hover:border-[#1764F5] hover:text-[#1764F5]"
+                className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#334155] transition-colors hover:border-[#0B4FA8] hover:text-[#0B4FA8]"
               >
                 {industry}
               </button>
@@ -418,7 +348,7 @@ export function HomeScreen() {
             {companyTypes.map((type) => (
               <Link
                 key={type.name}
-                href={`/buy?keyword=${encodeURIComponent(type.keyword)}`}
+                href={`/companies?type=${encodeURIComponent(type.type)}`}
                 className="group flex min-h-[62px] min-w-0 items-center gap-2 rounded-xl border border-[#E9EEF5] bg-white p-2 shadow-[0_4px_14px_rgba(25,48,82,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#C8D8F5] hover:shadow-md sm:gap-2.5 sm:p-2.5 md:min-h-[72px] md:gap-3 md:rounded-2xl md:p-3"
               >
                 <span
@@ -475,7 +405,7 @@ export function HomeScreen() {
                   </button>
                 </div>
                 <div className="p-3.5 md:p-3">
-                  <span className="inline-flex rounded-full bg-[#E8F6EE] px-2 py-0.5 text-[10px] font-bold text-[#1B7A45]">
+                  <span className="inline-flex rounded-full bg-[#E8F6EE] px-2 py-0.5 text-[10px] font-bold text-[#0B923B]">
                     {company.badge}
                   </span>
                   <h3 className="mt-1.5 text-sm font-bold text-[#203149]">
@@ -574,7 +504,7 @@ function SectionTitle({
       </div>
       <Link
         href={href}
-        className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#1764F5] transition-colors hover:text-[#0E54DB] md:text-sm"
+        className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#0B4FA8] transition-colors hover:text-[#0B4FA8] md:text-sm"
       >
         View All <ArrowRightIcon />
       </Link>
@@ -598,7 +528,7 @@ function TrustItem({
       className={`flex min-w-0 items-center ${compact ? "flex-col justify-center gap-1 text-center" : "gap-2"}`}
     >
       <span
-        className={`shrink-0 text-[#1764F5] ${compact ? "[&_svg]:h-5 [&_svg]:w-5" : "[&_svg]:h-5 [&_svg]:w-5"}`}
+        className={`shrink-0 text-[#0B4FA8] ${compact ? "[&_svg]:h-5 [&_svg]:w-5" : "[&_svg]:h-5 [&_svg]:w-5"}`}
       >
         {icon === "shield" ? <ShieldIcon /> : null}
         {icon === "chart" ? <ChartIcon /> : null}
@@ -618,29 +548,6 @@ function TrustItem({
         </span>
       </span>
     </div>
-  );
-}
-
-function initials(name?: string) {
-  if (!name) return "A";
-  const parts = name.trim().split(/\s+/);
-  return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase() || "A";
-}
-
-function BellIcon() {
-  return (
-    <svg
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <path d="M6 9a6 6 0 1 1 12 0c0 7 2 7 2 7H4s2 0 2-7" />
-      <path d="M10 19a2 2 0 0 0 4 0" />
-    </svg>
   );
 }
 

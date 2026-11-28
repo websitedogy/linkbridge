@@ -18,7 +18,7 @@ class ListingDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final listing = ref.watch(
+    final localListing = ref.watch(
       listingsProvider.select((items) {
         for (final item in items) {
           if (item.id == id) return item;
@@ -26,6 +26,9 @@ class ListingDetailScreen extends ConsumerWidget {
         return null;
       }),
     );
+    final remoteListing = localListing == null
+        ? ref.watch(liveListingProvider(id))
+        : null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -43,14 +46,34 @@ class ListingDetailScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back),
         ),
       ),
-      body: listing == null
-          ? Center(
-              child: Text(
-                'This listing is no longer available',
-                style: AppTypography.bodySmall(),
+      body: localListing != null
+          ? _Detail(listing: localListing)
+          : remoteListing!.when(
+              data: (listing) => _Detail(listing: listing),
+              loading: () => const Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
               ),
-            )
-          : _Detail(listing: listing),
+              error: (_, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Could not load this company. Check your connection and try again.',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodySmall(),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            ref.invalidate(liveListingProvider(id)),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
     );
   }
 }
@@ -77,16 +100,45 @@ class _Detail extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppRadius.card),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: CachedNetworkImage(
-                    imageUrl: listing.imageUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) =>
-                        const ColoredBox(color: AppColors.surface),
-                    errorWidget: (_, _, _) =>
-                        const ColoredBox(color: AppColors.surface),
-                  ),
+                  child: listing.imageUrl.trim().isEmpty
+                      ? const ColoredBox(
+                          color: AppColors.surface,
+                          child: Center(
+                            child: Icon(
+                              Icons.apartment_outlined,
+                              color: AppColors.textSecondary,
+                              size: 36,
+                            ),
+                          ),
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: listing.imageUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) =>
+                              const ColoredBox(color: AppColors.surface),
+                          errorWidget: (_, _, _) =>
+                              const ColoredBox(color: AppColors.surface),
+                        ),
                 ),
               ),
+              for (final imageUrl in listing.imageUrls)
+                if (imageUrl != listing.imageUrl) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: CachedNetworkImage(
+                        imageUrl: imageUrl,
+                        fit: BoxFit.cover,
+                        placeholder: (_, _) =>
+                            const ColoredBox(color: AppColors.surface),
+                        errorWidget: (_, _, _) =>
+                            const ColoredBox(color: AppColors.surface),
+                      ),
+                    ),
+                  ),
+                ],
               const SizedBox(height: AppSpacing.md),
               Text(listing.title, style: AppTypography.title()),
               const SizedBox(height: AppSpacing.xxs),
@@ -135,6 +187,16 @@ class _Detail extends StatelessWidget {
               Text('About this company', style: AppTypography.section()),
               const SizedBox(height: AppSpacing.xs),
               Text(listing.description, style: AppTypography.body()),
+              if (listing.customDetails.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text('Business details', style: AppTypography.section()),
+                const SizedBox(height: AppSpacing.xs),
+                for (final detail in listing.customDetails)
+                  _DetailRow(
+                    label: detail['label']?.toString() ?? '',
+                    value: _formatDetail(detail['value']),
+                  ),
+              ],
               const SizedBox(height: AppSpacing.md),
               Text(
                 'Listed by ${listing.sellerName}',
@@ -153,22 +215,45 @@ class _Detail extends StatelessWidget {
               AppSpacing.md,
             ),
             child: PrimaryButton(
-              label: listing.mine ? 'Your listing' : 'Contact seller',
-              onPressed: listing.mine
+              label: listing.mine ? 'Your listing' : 'Buy Now',
+              onPressed: listing.mine || listing.slug == null
                   ? null
-                  : () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Message sent to ${listing.sellerName}',
-                          ),
-                        ),
-                      );
-                    },
+                  : () => context.goNamed(
+                      AppRoutes.checkout,
+                      pathParameters: {'slug': listing.slug!},
+                    ),
             ),
           ),
         ),
       ],
     );
   }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: AppTypography.caption()),
+          const SizedBox(height: 2),
+          Text(value, style: AppTypography.body()),
+        ],
+      ),
+    );
+  }
+}
+
+String _formatDetail(dynamic value) {
+  if (value is List) return value.map(_formatDetail).join(', ');
+  if (value is Map) return value.values.map(_formatDetail).join(', ');
+  return value?.toString() ?? '';
 }

@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class RegistrySubmission extends Model
 {
@@ -27,6 +29,9 @@ class RegistrySubmission extends Model
         'latitude',
         'longitude',
         'status',
+        'reviewed_by',
+        'reviewed_at',
+        'admin_note',
     ];
 
     protected function casts(): array
@@ -42,5 +47,23 @@ class RegistrySubmission extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function latestSetupSubmission(): HasOne
+    {
+        return $this->hasOne(CompanySetupSubmission::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(1);
+    }
+
+    public function setupSubmissions(): HasMany
+    {
+        return $this->hasMany(CompanySetupSubmission::class);
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 }

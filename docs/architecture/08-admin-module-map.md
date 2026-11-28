@@ -4,6 +4,8 @@ Laravel Filament, path `/admin`, same Laravel application. Staff must pass TOTP 
 
 The panel calls services. It does not embed a second copy of listing-approval or NDA rules.
 
+The current sidebar is limited to Dashboard, Registered CIN Users, and Setup Form. The profile menu provides Update Password and Logout; other resource pages are not shown in the sidebar.
+
 ## MVP modules (phases 4–6)
 
 | Module | Screens | Who |
@@ -14,6 +16,7 @@ The panel calls services. It does not embed a second copy of listing-approval or
 | Sellers | Seller profile, companies. | admin |
 | Companies | Legal identity, locations, verification. | admin |
 | Listings | Queue by status. Open review. Approve, reject, request verification, publish, pause. | admin |
+| Featured listings | Select published listings shown in the website dashboard. | admin |
 | Industries | CRUD, active flag. | admin |
 | Categories | CRUD, active flag. | admin |
 | Verification | Queue. Approve, reject, request more information. View documents via signed URL. | admin |

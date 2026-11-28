@@ -16,6 +16,11 @@ class InquiryResource extends JsonResource
             'message' => $this->message,
             'status' => strtoupper($this->status->value),
             'created_at' => $this->created_at,
+            'listing' => $this->whenLoaded('listing', fn () => [
+                'id' => $this->listing?->id,
+                'title' => $this->listing?->title,
+                'slug' => $this->listing?->slug,
+            ]),
             'buyer_name' => $this->when(
                 $request->user()?->id === $this->listing?->seller_id,
                 $this->buyer?->name,
